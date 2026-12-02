@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kvíz: Organizování a delegování • XP & Levely</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --surface: #131a2a;
+    --surface-2: #1b2438;
+    --border: #27334d;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --accent-dim: rgba(56, 189, 248, 0.14);
+    --ok: #34d399;
+    --ok-bg: rgba(52, 211, 153, 0.15);
+    --bad: #f87171;
+    --bad-bg: rgba(248, 113, 113, 0.15);
+    --gold: #fbbf24;
+    --streak: #fb923c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 560px;
+    margin: auto;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    position: relative;
+    overflow: hidden;
+  }
+  .tag {
+    display: inline-block;
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+  }
+  h1 { font-size: 1.42rem; color: #f8fafc; margin-bottom: 10px; }
+  h2 { font-size: 1.08rem; color: #f8fafc; margin-bottom: 15px; }
+  p { color: var(--muted); font-size: 0.93rem; margin-bottom: 14px; }
+
+  /* XP HUD */
+  .hud-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .hud-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .lvl-pill {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: #090d16;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 800;
+  }
+  .streak-pill {
+    background: rgba(251, 146, 60, 0.15);
+    border: 1px solid rgba(251, 146, 60, 0.4);
+    color: var(--streak);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    transition: transform 0.2s ease;
+  }
+  .streak-pill.bump {
+    animation: streakBump 0.35s ease;
+  }
+  @keyframes streakBump {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+  .xp-text { color: var(--gold); font-weight: 800; }
+  .xp-track {
+    height: 11px;
+    background: #0b101d;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+  }
+  .xp-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--ok));
+    border-radius: 999px;
+    transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .xp-sub {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-top: 5px;
+  }
+
+  /* Animace +100 XP a Level Up */
+  .xp-pop {
+    position: absolute;
+    right: 14px;
+    top: -6px;
+    color: var(--ok);
+    font-weight: 900;
+    font-size: 0.95rem;
+    opacity: 0;
+    pointer-events: none;
+    text-shadow: 0 2px 10px rgba(52, 211, 153, 0.45);
+  }
+  .xp-pop.show {
+    animation: popUp 1.05s ease forwards;
+  }
+  @keyframes popUp {
+    0%   { opacity: 0; transform: translateY(6px) scale(0.9); }
+    25%  { opacity: 1; transform: translateY(-6px) scale(1.08); }
+    80%  { opacity: 1; transform: translateY(-16px) scale(1); }
+    100% { opacity: 0; transform: translateY(-22px) scale(0.95); }
+  }
+
+  .lvl-banner {
+    display: none;
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: var(--gold);
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-align: center;
+  }
+  .lvl-banner.show {
+    display: block;
+    animation: lvlPulse 0.6s ease;
+  }
+  @keyframes lvlPulse {
+    0%   { transform: scale(0.94); }
+    50%  { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+
+  .q-meta {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .opt {
+    width: 100%;
+    text-align: left;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+    color: var(--text);
+    font-size: 0.92rem;
+    line-height: 1.45;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    font-family: inherit;
+  }
+  .opt:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #1e293b;
+    transform: translateX(2px);
+  }
+  .opt.ok {
+    border-color: var(--ok);
+    background: var(--ok-bg);
+    color: #ecfdf5;
+    font-weight: 600;
+    animation: okBounce 0.35s ease;
+  }
+  @keyframes okBounce {
+    0%   { transform: scale(1); }
+    45%  { transform: scale(1.015); }
+    100% { transform: scale(1); }
+  }
+  .opt.bad {
+    border-color: var(--bad);
+    background: var(--bad-bg);
+    color: #fef2f2;
+    animation: badShake 0.32s ease;
+  }
+  @keyframes badShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  .opt:disabled { cursor: default; opacity: 0.88; }
+
+  .fb {
+    display: none;
+    background: #0f172a;
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin: 10px 0 15px 0;
+    font-size: 0.88rem;
+    color: #cbd5e1;
+  }
+  .fb strong { display: block; margin-bottom: 3px; color: #f8fafc; }
+
+  .btn {
+    width: 100%;
+    background: var(--accent);
+    color: #090d16;
+    border: none;
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 0.98rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.12s;
+  }
+  .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+  .hidden { display: none; }
+
+  .end-hero {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.14));
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .end-lvl {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .end-role {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: #f8fafc;
+    margin-bottom: 8px;
+  }
+  .review-item {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 0;
+    font-size: 0.84rem;
+    color: #cbd5e1;
+  }
+  .review-item:last-child { border-bottom: none; }
+  .c-ok { color: var(--ok); font-weight: 700; }
+  .c-bad { color: var(--bad); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ÚVOD -->
+  <div id="v-start" class="card">
+    <div class="tag">Organizační chování • XP & Level kvíz</div>
+    <h1>Jaký jsi manažer a delegátor?</h1>
+    <p>Sbírej <strong>XP body</strong> za správné odpovědi, sleduj svou <strong>sérii (streak)</strong>, posouvej si <strong>XP bar</strong> a zjisti, jaký manažerský profil ti sedí.</p>
+    <p style="font-size:0.84rem;">15 otázek • +100 XP za správnou odpověď • 5 levelů (nejvyšší od 1 300 XP)</p>
+    <button class="btn" onclick="startGame()">Začít sbírat XP</button>
+  </div>
+
+  <!-- HRA -->
+  <div id="v-game" class="card hidden">
+    <div class="hud-box">
+      <div id="xp-pop" class="xp-pop">+100 XP</div>
+      <div class="hud-top">
+        <div class="hud-badges">
+          <span class="lvl-pill" id="hud-lvl">LVL 1 • Nováček</span>
+          <span class="streak-pill" id="hud-streak">🔥 Série: 0</span>
+        </div>
+        <span class="xp-text" id="hud-xp">0 / 1500 XP</span>
+      </div>
+      <div class="xp-track">
+        <div class="xp-fill" id="hud-bar"></div>
+      </div>
+      <div class="xp-sub">
+        <span id="hud-next-txt">Do LVL 2 chybí 300 XP</span>
+        <span id="hud-acc">Správně: 0 / 0</span>
+      </div>
+      <div id="lvl-banner" class="lvl-banner"></div>
+    </div>
+
+    <div class="q-meta" id="q-counter">Otázka 1 / 15</div>
+    <h2 id="q-title"></h2>
+    <div id="q-opts"></div>
+    <div id="q-fb" class="fb"></div>
+    <button id="q-next" class="btn hidden" onclick="nextQ()">Další otázka →</button>
+  </div>
+
+  <!-- VÝSLEDEK -->
+  <div id="v-end" class="card hidden">
+    <div class="tag">Tvůj závěrečný profil</div>
+    <div class="end-hero">
+      <div class="end-lvl" id="e-lvl-xp"></div>
+      <div class="end-role" id="e-role"></div>
+      <p id="e-desc" style="color:#e2e8f0; margin-bottom:0;"></p>
+    </div>
+    <div id="e-list" style="margin-bottom:16px;"></div>
+    <button class="btn" onclick="startGame()">Zkusit znovu a vylepšit level</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Co je hlavním cílem organizování?",
+    opts: [
+      "A) Zvýšení počtu vedoucích pracovníků",
+      "B) Uspořádání lidí, činností a zdrojů k dosažení společného cíle",
+      "C) Omezení komunikace mezi zaměstnanci"
+    ],
+    ans: 1,
+    why: "Organizování převádí cíle a plány do struktury rolí, činností a koordinace zdrojů tak, aby tým směřoval ke společnému výsledku."
+  },
+  {
+    q: "Manažer nestíhá svou práci, protože chce všechno dělat sám. Co by měl udělat?",
+    opts: [
+      "A) Pracovat přesčas",
+      "B) Přestat kontrolovat výsledky",
+      "C) Delegovat část úkolů na zaměstnance"
+    ],
+    ans: 2,
+    why: "Když manažer naráží na limity své kapacity, řešením je přenést vhodné úkoly a pravomoci na ostatní, ne se upracovat k smrti."
+  },
+  {
+    q: "Firma má samostatná oddělení marketingu, výroby a financí. O jakou strukturu se jedná?",
+    opts: [
+      "A) Funkcionální",
+      "B) Divizionální",
+      "C) Maticovou"
+    ],
+    ans: 0,
+    why: "Členění podle odborných funkcí (marketing, výroba, finance...) je typické pro funkcionální organizační strukturu."
+  },
+  {
+    q: "Manažer pověří zaměstnance výběrem dodavatele, ale nedovolí mu o ničem rozhodovat. Co je špatně?",
+    opts: [
+      "A) Předal příliš mnoho pravomocí",
+      "B) Nepředal potřebné pravomoci",
+      "C) Zvolil příliš široké rozpětí řízení"
+    ],
+    ans: 1,
+    why: "Bez odpovídající rozhodovací pravomoci nemůže pracovník svěřený úkol efektivně splnit."
+  },
+  {
+    q: "Zaměstnanci se řídí radami zkušeného kolegy, přestože není jejich nadřízeným. O jaký typ organizace se jedná?",
+    opts: [
+      "A) Formální",
+      "B) Divizionální",
+      "C) Neformální"
+    ],
+    ans: 2,
+    why: "Vztahy založené na přirozeném respektu, zkušenostech a sympatiích mimo formální schéma patří do neformální organizace."
+  },
+  {
+    q: "Zaměstnanec pracuje současně pod vedoucím oddělení a vedoucím projektu. O jakou strukturu se jedná?",
+    opts: [
+      "A) Maticovou",
+      "B) Funkcionální",
+      "C) Divizionální"
+    ],
+    ans: 0,
+    why: "Kombinace funkčního vedení a projektového řízení se specifickou dvojí podřízeností je znakem maticové struktury."
+  },
+  {
+    q: "Manažer delegoval úkol na zaměstnance. Kdo nese konečnou zodpovědnost za celý projekt?",
+    opts: [
+      "A) Zaměstnanec",
+      "B) Manažer",
+      "C) Zodpovědnost již nikdo nenese"
+    ],
+    ans: 1,
+    why: "Konečná odpovědnost vedoucího za výsledky jím řízeného celku je nedelegovatelná."
+  },
+  {
+    q: "Manažer odmítá delegovat, protože si myslí, že nikdo nezvládne práci tak dobře jako on. O jaký problém se jedná?",
+    opts: [
+      "A) Nevhodná organizační struktura",
+      "B) Nedostatečná specializace",
+      "C) Subjektivní bariéra delegování"
+    ],
+    ans: 2,
+    why: "Přesvědčení o vlastní nenahraditelnosti a nedůvěra v ostatní je klasickou subjektivní bariérou na straně manažera."
+  },
+  {
+    q: "Společnost má samostatné divize pro automobily, motocykly a nákladní vozidla. O jakou strukturu se jedná?",
+    opts: [
+      "A) Divizionální",
+      "B) Maticovou",
+      "C) Funkcionální"
+    ],
+    ans: 0,
+    why: "Samostatné celky podle produktových řad (auta, motorky, nákladní vozy) odpovídají divizionální struktuře."
+  },
+  {
+    q: "Co znamená rozpětí řízení?",
+    opts: [
+      "A) Počet všech zaměstnanců ve firmě",
+      "B) Počet pracovníků přímo podřízených jednomu vedoucímu",
+      "C) Počet úrovní řízení ve firmě"
+    ],
+    ans: 1,
+    why: "Rozpětí řízení vyjadřuje, kolik podřízených má jeden vedoucí přímo ve své řídicí péči."
+  },
+  {
+    q: "Manažer zadá zaměstnanci úkol slovy: „Nějak to vyřeš.“ Jakou chybu udělal?",
+    opts: [
+      "A) Poskytl příliš mnoho informací",
+      "B) Příliš podrobně popsal pracovní postup",
+      "C) Nedostatečně specifikoval úkol a očekávaný výsledek"
+    ],
+    ans: 2,
+    why: "Příliš vágní a neúplné zadání bez jasného cíle či kontextu vede k nejistotě a špatnému pochopení úkolu."
+  },
+  {
+    q: "Co je jednou z hlavních výhod delegování?",
+    opts: [
+      "A) Uvolnění času manažera a rozvoj zaměstnanců",
+      "B) Odstranění konečné zodpovědnosti manažera",
+      "C) Úplné odstranění potřeby kontroly"
+    ],
+    ans: 0,
+    why: "Správné delegování uvolňuje manažerovi kapacitu na důležitější činnosti a zároveň rozvíjí samostatnost lidí."
+  },
+  {
+    q: "Zaměstnanci respektují kolegu především kvůli jeho odborným znalostem a zkušenostem. O jakou autoritu se jedná?",
+    opts: [
+      "A) Formální autoritu",
+      "B) Osobní autoritu",
+      "C) Autoritu vyplývající z pracovní pozice"
+    ],
+    ans: 1,
+    why: "Osobní autorita nevychází jen z dekretu či funkce, ale z odbornosti, důvěryhodnosti a přirozeného vlivu člověka."
+  },
+  {
+    q: "Manažer má příliš mnoho přímých podřízených a nestíhá je řídit. Co může být příčinou?",
+    opts: [
+      "A) Příliš úzké rozpětí řízení",
+      "B) Příliš vysoká specializace zaměstnanců",
+      "C) Příliš široké rozpětí řízení"
+    ],
+    ans: 2,
+    why: "Když má vedoucí pod sebou najednou příliš mnoho lidí vzhledem k náročnosti práce, mluvíme o příliš širokém rozpětí řízení."
+  },
+  {
+    q: "Jak by měl manažer postupovat po delegování úkolu?",
+    opts: [
+      "A) Přiměřeně kontrolovat průběh a poskytovat zpětnou vazbu",
+      "B) Neustále kontrolovat každý krok zaměstnance",
+      "C) Přestat se o úkol úplně zajímat"
+    ],
+    ans: 0,
+    why: "Klíčem je vyvážená kontrola a zpětná vazba – bez zbytečného mikromanagementu, ale také bez úplné rezignace na přehled."
+  }
+];
+
+const XP_PER_Q = 100;
+const MAX_XP = questions.length * XP_PER_Q;
+
+function getLevelInfo(xp) {
+  if (xp >= 1300) {
+    return {
+      lvl: 5,
+      shortName: "Mistr řízení",
+      role: "Mistr organizačního řízení 🏆",
+      desc: "Špičkový výkon! Máš naprosto jasno v tom, jak sladit struktury, rozpětí řízení, pravomoci i zpětnou vazbu. Dokážeš tým vést bez mikro-managementu i bez ztráty kontroly."
+    };
+  }
+  if (xp >= 1000) {
+    return {
+      lvl: 4,
+      shortName: "Strategický delegátor",
+      role: "Strategický delegátor ⚡",
+      desc: "Velmi silný výsledek. Chápeš rozdíl mezi pravomocí a odpovědností, počítáš s lidským faktorem a umíš si uvolnit ruce na klíčové úkoly."
+    };
+  }
+  if (xp >= 600) {
+    return {
+      lvl: 3,
+      shortName: "Týmový lídr",
+      role: "Týmový lídr 🎯",
+      desc: "Většinu situací zvládáš s přehledem a dokážeš se opřít o základy organizování i delegování. K nejvyšší úrovni ti už chybí jen pár přesných zásahů."
+    };
+  }
+  if (xp >= 300) {
+    return {
+      lvl: 2,
+      shortName: "Provozní koordinátor",
+      role: "Provozní koordinátor 🛠️",
+      desc: "Základy organizování a delegování už máš pod kůží, ale v některých situacích (např. přesné zadání, rozpětí řízení nebo neformální vazby) ti ještě občas uteče detail."
+    };
+  }
+  return {
+    lvl: 1,
+    shortName: "Nováček v zácviku",
+    role: "Manažer v zácviku 🌱",
+    desc: "Zatím sbíráš první zkušenosti s tím, jak v praxi fungují struktury, pravomoci a delegování. Ideální prostor pro diskusi a ujasnění základních principů."
+  };
+}
+
+let idx = 0;
+let xp = 0;
+let correctCount = 0;
+let streak = 0;
+let bestStreak = 0;
+let currentLvl = 1;
+let log = [];
+
+function startGame() {
+  idx = 0;
+  xp = 0;
+  correctCount = 0;
+  streak = 0;
+  bestStreak = 0;
+  currentLvl = 1;
+  log = [];
+  document.getElementById("v-start").classList.add("hidden");
+  document.getElementById("v-end").classList.add("hidden");
+  document.getElementById("v-game").classList.remove("hidden");
+  updateHud(false, false);
+  renderQ();
+}
+
+function updateHud(animateLevel, bumpStreak) {
+  const info = getLevelInfo(xp);
+  const pct = Math.min(100, (xp / MAX_XP) * 100);
+
+  document.getElementById("hud-lvl").textContent = `LVL ${info.lvl} • ${info.shortName}`;
+  document.getElementById("hud-xp").textContent = `${xp} / ${MAX_XP} XP`;
+  document.getElementById("hud-bar").style.width = `${pct}%`;
+  document.getElementById("hud-acc").textContent = `Správně: ${correctCount} / ${idx}`;
+
+  const streakEl = document.getElementById("hud-streak");
+  streakEl.textContent = `🔥 Série: ${streak}`;
+  if (bumpStreak) {
+    streakEl.classList.remove("bump");
+    void streakEl.offsetWidth;
+    streakEl.classList.add("bump");
+  }
+
+  let nextTxt = "";
+  if (info.lvl === 1) nextTxt = `Do LVL 2 zbývá ${300 - xp} XP`;
+  else if (info.lvl === 2) nextTxt = `Do LVL 3 zbývá ${600 - xp} XP`;
+  else if (info.lvl === 3) nextTxt = `Do LVL 4 zbývá ${1000 - xp} XP`;
+  else if (info.lvl === 4) nextTxt = `Do LVL 5 zbývá ${1300 - xp} XP`;
+  else nextTxt = "Nejvyšší level dosažen!";
+  document.getElementById("hud-next-txt").textContent = nextTxt;
+
+  const banner = document.getElementById("lvl-banner");
+  if (animateLevel && info.lvl > currentLvl) {
+    banner.textContent = `🎉 LEVEL UP! Postupuješ na Level ${info.lvl}: ${info.shortName}`;
+    banner.classList.remove("show");
+    void banner.offsetWidth;
+    banner.classList.add("show");
+  }
+  currentLvl = info.lvl;
+}
+
+function triggerXpPop() {
+  const pop = document.getElementById("xp-pop");
+  pop.classList.remove("show");
+  void pop.offsetWidth;
+  pop.classList.add("show");
+}
+
+function renderQ() {
+  const item = questions[idx];
+  document.getElementById("q-counter").textContent = `Otázka ${idx + 1} / ${questions.length}`;
+  document.getElementById("q-title").textContent = item.q;
+  document.getElementById("lvl-banner").classList.remove("show");
+  document.getElementById("lvl-banner").style.display = "none";
+
+  const box = document.getElementById("q-opts");
+  box.innerHTML = "";
+  item.opts.forEach((txt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.textContent = txt;
+    btn.onclick = () => selectOpt(i);
+    box.appendChild(btn);
+  });
+
+  document.getElementById("q-fb").style.display = "none";
+  document.getElementById("q-next").classList.add("hidden");
+}
+
+function selectOpt(i) {
+  const item = questions[idx];
+  const btns = document.querySelectorAll(".opt");
+  btns.forEach((b, k) => {
+    b.disabled = true;
+    if (k === item.ans) b.classList.add("ok");
+    if (k === i && i !== item.ans) b.classList.add("bad");
+  });
+
+  const ok = i === item.ans;
+  idx++;
+  if (ok) {
+    xp += XP_PER_Q;
+    correctCount++;
+    streak++;
+    if (streak > bestStreak) bestStreak = streak;
+    triggerXpPop();
+  } else {
+    streak = 0;
+  }
+  log.push({ n: idx, q: item.q, ok, ans: item.opts[item.ans] });
+  updateHud(ok, ok);
+
+  const fb = document.getElementById("q-fb");
+  fb.innerHTML = `<strong>${ok ? `✅ +100 XP! Správně (série ${streak})` : "❌ 0 XP • Série přerušena"}</strong>${item.why}`;
+  fb.style.display = "block";
+
+  const nextBtn = document.getElementById("q-next");
+  nextBtn.textContent = idx < questions.length ? "Další otázka →" : "Zobrazit můj manažerský profil";
+  nextBtn.classList.remove("hidden");
+}
+
+function nextQ() {
+  if (idx < questions.length) renderQ();
+  else showEnd();
+}
+
+function showEnd() {
+  document.getElementById("v-game").classList.add("hidden");
+  document.getElementById("v-end").classList.remove("hidden");
+
+  const info = getLevelInfo(xp);
+  document.getElementById("e-lvl-xp").textContent = `Level ${info.lvl} • ${xp} / ${MAX_XP} XP • Nejdelší série: ${bestStreak}`;
+  document.getElementById("e-role").textContent = info.role;
+  document.getElementById("e-desc").textContent = info.desc;
+
+  document.getElementById("e-list").innerHTML = log.map(r => `
+    <div class="review-item">
+      <strong>${r.n}.</strong> ${r.q}<br>
+      <span class="${r.ok ? 'c-ok' : 'c-bad'}">${r.ok ? '+100 XP • Správně' : '0 XP • Správně: ' + r.ans}</span>
+    </div>
+  `).join("");
+}
+</script>
+</body>
+</html>
