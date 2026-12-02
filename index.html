@@ -59,6 +59,11 @@
     border-radius: 999px;
     margin-bottom: 12px;
   }
+  .tag-bonus {
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    color: var(--gold);
+  }
   h1 { font-size: 1.42rem; color: #f8fafc; margin-bottom: 10px; }
   h2 { font-size: 1.08rem; color: #f8fafc; margin-bottom: 15px; }
   p { color: var(--muted); font-size: 0.93rem; margin-bottom: 14px; }
@@ -244,6 +249,25 @@
   }
   .fb strong { display: block; margin-bottom: 3px; color: #f8fafc; }
 
+  .bonus-box {
+    background: var(--surface-2);
+    border-left: 3px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+  .bonus-q {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #f8fafc;
+    margin-bottom: 10px;
+  }
+  .bonus-hint {
+    font-size: 0.86rem;
+    color: var(--muted);
+    margin-bottom: 0;
+  }
+
   .btn {
     width: 100%;
     background: var(--accent);
@@ -298,7 +322,7 @@
     <div class="tag">Organizační chování • XP & Level kvíz</div>
     <h1>Jaký jsi manažer a delegátor?</h1>
     <p>Sbírej <strong>XP body</strong> za správné odpovědi, sleduj svou <strong>sérii (streak)</strong>, posouvej si <strong>XP bar</strong> a zjisti, jaký manažerský profil ti sedí.</p>
-    <p style="font-size:0.84rem;">15 otázek • +100 XP za správnou odpověď • 5 levelů (nejvyšší od 1 300 XP)</p>
+    <p style="font-size:0.84rem;">15 otázek + bonusová otázka k zamyšlení • 5 levelů (nejvyšší od 1 300 XP)</p>
     <button class="btn" onclick="startGame()">Začít sbírat XP</button>
   </div>
 
@@ -328,6 +352,17 @@
     <div id="q-opts"></div>
     <div id="q-fb" class="fb"></div>
     <button id="q-next" class="btn hidden" onclick="nextQ()">Další otázka →</button>
+  </div>
+
+  <!-- BONUSOVÁ OTÁZKA K DISKUSI -->
+  <div id="v-bonus" class="card hidden">
+    <div class="tag tag-bonus">Bonusová otázka k diskuzi</div>
+    <h1>Chvilka k zamyšlení</h1>
+    <div class="bonus-box">
+      <div class="bonus-q">Představte si, že jste manažer a máte příliš mnoho práce. Jaký úkol byste delegovali a jaký byste si naopak nechali? Proč?</div>
+      <p class="bonus-hint">Nemusíš nic psát – jen si v duchu ujasni svou odpověď. Ve třídě se na to můžeme zeptat.</p>
+    </div>
+    <button class="btn" onclick="showEnd()">Zobrazit můj manažerský profil →</button>
   </div>
 
   <!-- VÝSLEDEK -->
@@ -558,6 +593,7 @@ function startGame() {
   currentLvl = 1;
   log = [];
   document.getElementById("v-start").classList.add("hidden");
+  document.getElementById("v-bonus").classList.add("hidden");
   document.getElementById("v-end").classList.add("hidden");
   document.getElementById("v-game").classList.remove("hidden");
   updateHud(false, false);
@@ -629,8 +665,8 @@ function renderQ() {
 
 function selectOpt(i) {
   const item = questions[idx];
-  const btns = document.querySelectorAll(".opt");
-  btns.forEach((b, k) => {
+  const buttons = document.querySelectorAll(".opt");
+  buttons.forEach((b, k) => {
     b.disabled = true;
     if (k === item.ans) b.classList.add("ok");
     if (k === i && i !== item.ans) b.classList.add("bad");
@@ -655,17 +691,21 @@ function selectOpt(i) {
   fb.style.display = "block";
 
   const nextBtn = document.getElementById("q-next");
-  nextBtn.textContent = idx < questions.length ? "Další otázka →" : "Zobrazit můj manažerský profil";
+  nextBtn.textContent = idx < questions.length ? "Další otázka →" : "Přejít na bonusovou otázku →";
   nextBtn.classList.remove("hidden");
 }
 
 function nextQ() {
-  if (idx < questions.length) renderQ();
-  else showEnd();
+  if (idx < questions.length) {
+    renderQ();
+  } else {
+    document.getElementById("v-game").classList.add("hidden");
+    document.getElementById("v-bonus").classList.remove("hidden");
+  }
 }
 
 function showEnd() {
-  document.getElementById("v-game").classList.add("hidden");
+  document.getElementById("v-bonus").classList.add("hidden");
   document.getElementById("v-end").classList.remove("hidden");
 
   const info = getLevelInfo(xp);
