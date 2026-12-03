@@ -64,6 +64,11 @@
     border: 1px solid rgba(251, 191, 36, 0.35);
     color: var(--gold);
   }
+  .tag-tip {
+    background: rgba(251, 146, 60, 0.15);
+    border: 1px solid rgba(251, 146, 60, 0.35);
+    color: var(--streak);
+  }
   h1 { font-size: 1.42rem; color: #f8fafc; margin-bottom: 10px; }
   h2 { font-size: 1.08rem; color: #f8fafc; margin-bottom: 15px; }
   p { color: var(--muted); font-size: 0.93rem; margin-bottom: 14px; }
@@ -268,6 +273,76 @@
     margin-bottom: 0;
   }
 
+  /* Vtípek s dýškem na KFC kyblík */
+  .tip-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--streak);
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 16px;
+  }
+  .tip-amounts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .tip-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 6px;
+    color: var(--text);
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .tip-chip:hover {
+    border-color: var(--streak);
+    background: rgba(251, 146, 60, 0.1);
+  }
+  .tip-chip.active {
+    border-color: var(--streak);
+    background: rgba(251, 146, 60, 0.2);
+    color: #ffedd5;
+  }
+  .gateway-err {
+    display: none;
+    background: var(--bad-bg);
+    border: 1px solid rgba(248, 113, 113, 0.45);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 0.87rem;
+    color: #fecaca;
+  }
+  .gateway-err strong {
+    display: block;
+    color: #fca5a5;
+    margin-bottom: 3px;
+  }
+  .btn-ghost {
+    width: 100%;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px;
+    margin-top: 9px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .btn-ghost:hover {
+    color: var(--text);
+    border-color: var(--muted);
+  }
+
   .btn {
     width: 100%;
     background: var(--accent);
@@ -278,6 +353,7 @@
     font-size: 0.98rem;
     font-weight: 800;
     cursor: pointer;
+    font-family: inherit;
     transition: opacity 0.15s, transform 0.12s;
   }
   .btn:hover { opacity: 0.92; transform: translateY(-1px); }
@@ -362,7 +438,31 @@
       <div class="bonus-q">Představte si, že jste manažer a máte příliš mnoho práce. Jaký úkol byste delegovali a jaký byste si naopak nechali? Proč?</div>
       <p class="bonus-hint">Nemusíš nic psát – jen si v duchu ujasni svou odpověď. Ve třídě se na to můžeme zeptat.</p>
     </div>
-    <button class="btn" onclick="showEnd()">Zobrazit můj manažerský profil →</button>
+    <button class="btn" onclick="openTipScreen()">Pokračovat dál →</button>
+  </div>
+
+  <!-- VTÍPEK: DÝŠKO NA KFC KYBLÍK -->
+  <div id="v-tip" class="card hidden">
+    <div class="tag tag-tip">Studentská nouzová výzva 🍗</div>
+    <h1>Nechceš nám hodit dýško?</h1>
+    <div class="tip-box">
+      <p style="color:#e2e8f0; margin-bottom:10px;">Jsme jen chudí studenti ČZU, co si nemůžou jinak potom zajít do <strong>KFC na kyblík</strong>, a každý příspěvek by nám neskutečně pomohl přežít zkouškové.</p>
+      <p style="font-size:0.84rem; margin-bottom:0;">Vyber částku a zkus odeslat platbu – pokud máš srdce na pravém místě.</p>
+    </div>
+
+    <div class="tip-amounts">
+      <button type="button" class="tip-chip active" onclick="pickTip(50, this)">50 Kč</button>
+      <button type="button" class="tip-chip" onclick="pickTip(150, this)">150 Kč</button>
+      <button type="button" class="tip-chip" onclick="pickTip(399, this)">399 Kč<br><span style="font-size:0.7rem; font-weight:600; color:var(--muted);">Bucket edice</span></button>
+    </div>
+
+    <div id="gateway-err" class="gateway-err">
+      <strong>❌ Chyba platební brány (ERR_NO_KYBLIK_GATEWAY)</strong>
+      <span id="gateway-msg">Platba se nezdařila – bankovní účet chudých studentů je právě v údržbě (a stejně je to jen vtípek 😄).</span>
+    </div>
+
+    <button id="btn-pay" class="btn" onclick="triggerFakePay()">Zaplatit dýško (50 Kč)</button>
+    <button type="button" class="btn-ghost" onclick="showEnd()">Odmítnout a zobrazit výsledek →</button>
   </div>
 
   <!-- VÝSLEDEK -->
@@ -582,6 +682,7 @@ let correctCount = 0;
 let streak = 0;
 let bestStreak = 0;
 let currentLvl = 1;
+let selectedTip = 50;
 let log = [];
 
 function startGame() {
@@ -591,9 +692,11 @@ function startGame() {
   streak = 0;
   bestStreak = 0;
   currentLvl = 1;
+  selectedTip = 50;
   log = [];
   document.getElementById("v-start").classList.add("hidden");
   document.getElementById("v-bonus").classList.add("hidden");
+  document.getElementById("v-tip").classList.add("hidden");
   document.getElementById("v-end").classList.add("hidden");
   document.getElementById("v-game").classList.remove("hidden");
   updateHud(false, false);
@@ -704,8 +807,34 @@ function nextQ() {
   }
 }
 
-function showEnd() {
+function openTipScreen() {
+  selectedTip = 50;
+  document.querySelectorAll(".tip-chip").forEach((c, i) => {
+    c.classList.toggle("active", i === 0);
+  });
+  document.getElementById("btn-pay").textContent = "Zaplatit dýško (50 Kč)";
+  document.getElementById("gateway-err").style.display = "none";
   document.getElementById("v-bonus").classList.add("hidden");
+  document.getElementById("v-tip").classList.remove("hidden");
+}
+
+function pickTip(amount, el) {
+  selectedTip = amount;
+  document.querySelectorAll(".tip-chip").forEach(c => c.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("btn-pay").textContent = `Zaplatit dýško (${amount} Kč)`;
+  document.getElementById("gateway-err").style.display = "none";
+}
+
+function triggerFakePay() {
+  const errBox = document.getElementById("gateway-err");
+  const msgEl = document.getElementById("gateway-msg");
+  msgEl.textContent = `Platba ${selectedTip} Kč selhala – platební brána pro KFC kyblíky je právě mimo provoz (ale snaha se cení 😄).`;
+  errBox.style.display = "block";
+}
+
+function showEnd() {
+  document.getElementById("v-tip").classList.add("hidden");
   document.getElementById("v-end").classList.remove("hidden");
 
   const info = getLevelInfo(xp);
